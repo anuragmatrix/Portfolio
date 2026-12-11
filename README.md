@@ -138,3 +138,11 @@ The app is intentionally structured so a real authenticated Admin Panel can be a
 1. **Typed Models:** [`src/types/portfolio.ts`](src/types/portfolio.ts) defines strict schemas ready for PostgreSQL / Supabase / MongoDB.
 2. **Data Repository Layer:** [`src/lib/content-service.ts`](src/lib/content-service.ts) abstracts all reads away from UI components. Swap its getters to query a database once your backend is ready.
 3. **API & Auth Next Steps:** Add NextAuth / Supabase Auth / Clerk for admin authentication, protect `/admin` routes + `/api/admin/*` mutations, and connect `/api/contact/route.ts` to an email provider (e.g., Resend).
+
+---
+
+## GitHub Sync & Auto-Push
+
+- **Remote (`origin`):** `https://github.com/anuragmatrix/Portfolio.git` (tracking `main`).
+- **Auto-Push on Commit:** A local `.git/hooks/post-commit` hook is installed so every `git commit` automatically runs `git push origin <branch>`.
+
