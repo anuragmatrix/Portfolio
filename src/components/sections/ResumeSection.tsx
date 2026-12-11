@@ -79,7 +79,10 @@ export function ResumeSection({ content }: { content: PortfolioContent }) {
               <p className="mt-1 text-sm font-medium text-purple-300">
                 {profile.tagline}
               </p>
-              <p className="mt-1 text-xs text-[#8b93b3]">{profile.location}</p>
+              <p className="mt-1 text-xs text-[#8b93b3]">
+                {profile.location}
+                {profile.email ? ` · ${profile.email}` : ""}
+              </p>
             </div>
 
             <div className="no-print inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-[11px] text-[#a1a8c2]">

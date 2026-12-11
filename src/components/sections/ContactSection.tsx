@@ -29,6 +29,7 @@ export function ContactSection({ profile }: { profile: ProfileData }) {
     "idle" | "submitting" | "success" | "error"
   >("idle");
   const [feedback, setFeedback] = useState("");
+  const [mailtoFallback, setMailtoFallback] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const visibleSocials = profile.socialLinks.filter(
@@ -104,6 +105,7 @@ export function ContactSection({ profile }: { profile: ProfileData }) {
     e.preventDefault();
     setStatus("submitting");
     setFeedback("");
+    setMailtoFallback(null);
 
     try {
       const res = await fetch("/api/contact", {
@@ -111,7 +113,12 @@ export function ContactSection({ profile }: { profile: ProfileData }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      const data = (await res.json()) as { ok?: boolean; message?: string };
+      const data = (await res.json()) as {
+        ok?: boolean;
+        delivered?: boolean;
+        mailtoUrl?: string;
+        message?: string;
+      };
 
       if (!res.ok || !data.ok) {
         setStatus("error");
@@ -123,12 +130,27 @@ export function ContactSection({ profile }: { profile: ProfileData }) {
 
       setStatus("success");
       setFeedback(data.message || "Thank you! Your message has been received.");
-      setForm({ name: "", email: "", subject: "", message: "" });
+
+      if (!data.delivered && data.mailtoUrl) {
+        setMailtoFallback(data.mailtoUrl);
+      } else {
+        setForm({ name: "", email: "", subject: "", message: "" });
+      }
     } catch {
       setStatus("error");
       setFeedback("Network error while submitting the contact form.");
     }
   };
+
+  const directMailHref = profile.email
+    ? `mailto:${profile.email}?subject=${encodeURIComponent(
+        form.subject ? `[Portfolio] ${form.subject}` : "Hello Anurag"
+      )}&body=${encodeURIComponent(
+        form.message
+          ? `From: ${form.name || "Visitor"} (${form.email || ""})\n\n${form.message}`
+          : ""
+      )}`
+    : null;
 
   return (
     <section
@@ -136,7 +158,6 @@ export function ContactSection({ profile }: { profile: ProfileData }) {
       ref={sectionRef}
       className="relative mx-auto max-w-7xl scroll-mt-24 px-4 py-24 pb-32 sm:px-6 sm:pt-32 lg:px-8"
     >
-      {/* Closing Future Vision Manifesto */}
       <div
         ref={visionQuoteRef}
         className="glass-panel relative overflow-hidden rounded-3xl border-purple-500/20 p-8 sm:p-12"
@@ -162,7 +183,6 @@ export function ContactSection({ profile }: { profile: ProfileData }) {
         </div>
       </div>
 
-      {/* Contact Form & Direct Channels */}
       <div data-finale-grid className="mt-10 grid gap-8 lg:grid-cols-12">
         <div data-finale-block className="space-y-5 lg:col-span-5">
           <div className="glass-panel rounded-3xl p-6 sm:p-7">
@@ -170,20 +190,40 @@ export function ContactSection({ profile }: { profile: ProfileData }) {
               Let&apos;s Connect
             </p>
             <h3 className="mt-2 font-[family-name:var(--font-space-grotesk)] text-2xl font-bold text-white">
-              Open to Collaborations &amp; Ideas
+              Direct Mail &amp; Socials
             </h3>
             <p className="mt-3 text-sm leading-relaxed text-[#a8b0cb]">
               {profile.availabilityNote}
             </p>
 
             {profile.email && (
-              <a
-                href={`mailto:${profile.email}`}
-                className="mt-5 inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2.5 text-sm font-medium text-white transition hover:border-purple-400/40"
-              >
-                <Mail className="h-4 w-4 text-purple-300" />
-                {profile.email}
-              </a>
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                <a
+                  href={`mailto:${profile.email}`}
+                  className="inline-flex items-center gap-2 rounded-full border border-purple-400/35 bg-purple-500/15 px-4 py-2 text-xs font-medium text-white transition hover:bg-purple-500/25 sm:text-sm"
+                >
+                  <Mail className="h-4 w-4 text-purple-300" />
+                  <span className="break-all">{profile.email}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => handleCopyHandle("email", profile.email!)}
+                  title="Copy email address"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3 py-2 text-xs text-[#c7cde4] transition hover:text-white"
+                >
+                  {copiedId === "email" ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
             )}
 
             {visibleSocials.length > 0 && (
@@ -238,11 +278,11 @@ export function ContactSection({ profile }: { profile: ProfileData }) {
             className="glass-panel rounded-3xl p-6 sm:p-8"
           >
             <h3 className="font-[family-name:var(--font-space-grotesk)] text-xl font-bold text-white">
-              Send a Message
+              Send a Direct Message
             </h3>
             <p className="mt-1 text-sm text-[#a1a8c2]">
-              Hackathon collaborations, Orvylio feedback, or mentorship — reach
-              out directly below.
+              Messages are routed directly to{" "}
+              <span className="text-white">{profile.email}</span>.
             </p>
 
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -329,26 +369,49 @@ export function ContactSection({ profile }: { profile: ProfileData }) {
             {feedback && (
               <div
                 role="status"
-                className={`mt-4 flex items-start gap-2.5 rounded-xl border p-3.5 text-xs ${
+                className={`mt-4 flex flex-col gap-3 rounded-xl border p-3.5 text-xs ${
                   status === "success"
                     ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-200"
                     : "border-rose-400/30 bg-rose-500/10 text-rose-200"
                 }`}
               >
-                {status === "success" ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                ) : (
-                  <AlertCircle className="h-4 w-4 shrink-0" />
+                <div className="flex items-start gap-2.5">
+                  {status === "success" ? (
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                  )}
+                  <span>{feedback}</span>
+                </div>
+
+                {mailtoFallback && (
+                  <a
+                    href={mailtoFallback}
+                    className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#050508] transition hover:bg-purple-100"
+                  >
+                    <Mail className="h-3.5 w-3.5" />
+                    Send to {profile.email}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
                 )}
-                <span>{feedback}</span>
               </div>
             )}
 
-            <div className="mt-6 flex justify-end">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+              {directMailHref && (
+                <a
+                  href={directMailHref}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2.5 text-xs font-medium text-[#d4daf0] transition hover:border-purple-400/40 hover:text-white"
+                >
+                  <Mail className="h-3.5 w-3.5 text-purple-300" />
+                  Open Email App
+                </a>
+              )}
+
               <button
                 type="submit"
                 disabled={status === "submitting"}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#050508] shadow-lg transition hover:bg-purple-100 disabled:cursor-not-allowed disabled:opacity-60"
+                className="ml-auto inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#050508] shadow-lg transition hover:bg-purple-100 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Send className="h-4 w-4" />
                 {status === "submitting" ? "Sending..." : "Send Message"}

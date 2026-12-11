@@ -46,10 +46,9 @@ export const profileData: ProfileData = {
   },
 
   /**
-   * Set your professional email, e.g. "hello@anuraggupta.dev"
-   * Leave as null until ready so no placeholder email is exposed.
+   * Primary professional & contact email
    */
-  email: null,
+  email: "anurag.engineering77@gmail.com",
   availabilityNote:
     "Open to connecting with fellow builders, mentors, founders, and early-stage software opportunities.",
 
