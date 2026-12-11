@@ -10,6 +10,7 @@ export type SocialPlatform =
   | "linkedin"
   | "x"
   | "instagram"
+  | "discord"
   | "website"
   | "email";
 
@@ -21,6 +22,16 @@ export interface SocialLink {
   href: string | null;
 }
 
+export interface HeroSequenceConfig {
+  basePath: string;
+  prefix: string;
+  extension: string;
+  startFrame?: number;
+  frameCount: number;
+  padLength: number;
+  posterFrame: number;
+}
+
 export interface ProfileData {
   name: string;
   initials: string;
@@ -28,6 +39,7 @@ export interface ProfileData {
   identities: string[];
   heroIntro: string;
   location: string;
+  heroSequence: HeroSequenceConfig;
   photo: {
     src: string | null;
     alt: string;
@@ -43,6 +55,7 @@ export interface ProfileData {
     }[];
     visionTitle: string;
     visionStatement: string;
+    closingStatement: string;
   };
   resume: {
     pdfUrl: string | null;

@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 
 export default function NotFound() {
   return (
-    <div className="mx-auto flex max-w-2xl flex-col items-center justify-center px-4 py-28 text-center">
+    <div className="mx-auto flex max-w-2xl flex-col items-center justify-center px-4 pt-36 pb-28 text-center">
       <p className="font-mono text-xs tracking-widest text-purple-300 uppercase">
         404 · Route Not Found
       </p>

@@ -1,15 +1,18 @@
 "use client";
 
-import { Download, Printer, FileText, CheckCircle2 } from "lucide-react";
+import { useState } from "react";
+import { Download, Printer, FileText, CheckCircle2, Eye, EyeOff } from "lucide-react";
 import type { PortfolioContent } from "@/types/portfolio";
-import { Reveal, SectionHeading } from "@/components/ui/MotionPrimitives";
+import { SectionHeading } from "@/components/ui/MotionPrimitives";
 
 export function ResumeSection({ content }: { content: PortfolioContent }) {
   const { profile, education, experience, projects, achievements, skills } =
     content;
+  const [expanded, setExpanded] = useState(false);
 
   const handlePrintPdf = () => {
-    window.print();
+    setExpanded(true);
+    setTimeout(() => window.print(), 120);
   };
 
   return (
@@ -17,39 +20,57 @@ export function ResumeSection({ content }: { content: PortfolioContent }) {
       id="resume"
       className="mx-auto max-w-7xl scroll-mt-24 px-4 py-20 sm:px-6 lg:px-8"
     >
-      <div className="no-print flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      <div className="no-print glass-panel flex flex-col justify-between gap-6 rounded-3xl p-6 sm:p-8 md:flex-row md:items-center">
         <SectionHeading
-          eyebrow="Resume"
-          title="Curriculum Vitae Preview"
-          description="Rendered directly from your verified portfolio data so nothing is ever fabricated. Drop a custom PDF into public/resume/ anytime or export this sheet directly."
+          eyebrow="Curriculum Vitae"
+          title="Resume & Snapshot"
+          description="View a clean printable summary of education, Orvylio, projects, and milestones — or save directly as PDF."
         />
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setExpanded((prev) => !prev)}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-5 py-2.5 text-xs font-semibold text-white transition hover:border-purple-400/40 hover:bg-white/[0.1] sm:text-sm"
+          >
+            {expanded ? (
+              <>
+                <EyeOff className="h-4 w-4 text-purple-300" />
+                Hide Preview
+              </>
+            ) : (
+              <>
+                <Eye className="h-4 w-4 text-purple-300" />
+                Preview CV
+              </>
+            )}
+          </button>
+
           {profile.resume.pdfUrl ? (
             <a
               href={profile.resume.pdfUrl}
               download={profile.resume.fileName}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-purple-500/25 transition hover:shadow-purple-500/40"
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050508] transition hover:bg-purple-100 sm:text-sm"
             >
               <Download className="h-4 w-4" />
-              Download Resume PDF
+              Download PDF
             </a>
           ) : (
             <button
               type="button"
               onClick={handlePrintPdf}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-purple-500/25 transition hover:shadow-purple-500/40"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050508] transition hover:bg-purple-100 sm:text-sm"
             >
               <Printer className="h-4 w-4" />
-              Save / Print Resume PDF
+              Save / Print PDF
             </button>
           )}
         </div>
       </div>
 
-      <Reveal className="mt-10">
-        <div className="print-resume-sheet glass-panel mx-auto max-w-4xl rounded-2xl p-6 sm:p-10">
-          {/* Resume Header */}
+      {/* Expandable on screen, always included when printing */}
+      <div className={expanded ? "mt-8 block" : "hidden print:block"}>
+        <div className="print-resume-sheet glass-panel mx-auto max-w-4xl rounded-3xl p-6 sm:p-10">
           <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end">
             <div>
               <h3 className="font-[family-name:var(--font-space-grotesk)] text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -61,16 +82,13 @@ export function ResumeSection({ content }: { content: PortfolioContent }) {
               <p className="mt-1 text-xs text-[#8b93b3]">{profile.location}</p>
             </div>
 
-            <div className="no-print inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-[11px] text-[#a1a8c2]">
+            <div className="no-print inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-[11px] text-[#a1a8c2]">
               <FileText className="h-3.5 w-3.5 text-purple-300" />
-              {profile.resume.pdfUrl
-                ? `Linked PDF: ${profile.resume.fileName}`
-                : "Live Verified Preview"}
+              Structured CV Preview
             </div>
           </div>
 
           <div className="mt-6 grid gap-8 md:grid-cols-12">
-            {/* Main Column */}
             <div className="space-y-6 md:col-span-7">
               <div>
                 <h4 className="font-mono text-xs tracking-wider text-purple-300 uppercase">
@@ -140,7 +158,6 @@ export function ResumeSection({ content }: { content: PortfolioContent }) {
               </div>
             </div>
 
-            {/* Side Column */}
             <div className="space-y-6 md:col-span-5">
               <div>
                 <h4 className="font-mono text-xs tracking-wider text-purple-300 uppercase">
@@ -164,7 +181,7 @@ export function ResumeSection({ content }: { content: PortfolioContent }) {
 
               <div>
                 <h4 className="font-mono text-xs tracking-wider text-purple-300 uppercase">
-                  Skills (Beginner &amp; Foundational)
+                  Skills (Early Foundations)
                 </h4>
                 <div className="mt-3 space-y-3">
                   {skills.map((cat) => (
@@ -183,20 +200,8 @@ export function ResumeSection({ content }: { content: PortfolioContent }) {
               </div>
             </div>
           </div>
-
-          <div className="no-print mt-6 border-t border-white/10 pt-4 text-xs text-[#8b93b3]">
-            <span>
-              Want to attach your own designed PDF? Place it at{" "}
-              <code className="font-mono text-purple-300">
-                public/resume/Anurag_Gupta_Resume.pdf
-              </code>{" "}
-              and set{" "}
-              <code className="font-mono text-purple-300">resume.pdfUrl</code>{" "}
-              in <code className="font-mono text-purple-300">src/data/profile.ts</code>.
-            </span>
-          </div>
         </div>
-      </Reveal>
+      </div>
     </section>
   );
 }

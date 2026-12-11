@@ -22,12 +22,26 @@ export const profileData: ProfileData = {
   location: "India · SVIET (IKGPTU)",
 
   /**
+   * Scroll-driven Hero Frame Sequence (/public/frames/ezgif-frame-001.jpg ... 120.jpg)
+   * Swap frames or change frameCount here without modifying Hero components.
+   */
+  heroSequence: {
+    basePath: "/frames",
+    prefix: "ezgif-frame-",
+    extension: "jpg",
+    startFrame: 36,
+    frameCount: 120,
+    padLength: 3,
+    posterFrame: 120,
+  },
+
+  /**
    * Drop your photo into /public/images/profile.jpg and set:
    * src: "/images/profile.jpg"
-   * Leave as null to display the clean futuristic founder monogram frame.
+   * Currently uses the crisp final hero sequence frame for continuity.
    */
   photo: {
-    src: null,
+    src: "/frames/ezgif-frame-120.jpg",
     alt: "Anurag Gupta — Founder of Orvylio & Engineering Student",
   },
 
@@ -71,6 +85,8 @@ export const profileData: ProfileData = {
     visionTitle: "Long-Term Vision",
     visionStatement:
       "To grow from a curious engineering student into a thoughtful technology founder who creates intuitive digital tools, customizable platforms, and meaningful software products that scale with real user needs.",
+    closingStatement:
+      "Every line of code I learn today and every prototype I ship with a team is a deliberate brick in that foundation. Whether you are a fellow student builder, mentor, engineer, or early supporter of Orvylio — let's build something lasting.",
   },
 
   /**
@@ -93,28 +109,28 @@ export const profileData: ProfileData = {
       id: "github",
       platform: "github",
       label: "GitHub",
-      handle: "Configure in src/data/profile.ts",
-      href: null,
+      handle: "@anuragmatrix",
+      href: "https://github.com/anuragmatrix",
     },
     {
       id: "linkedin",
       platform: "linkedin",
       label: "LinkedIn",
-      handle: "Configure in src/data/profile.ts",
-      href: null,
+      handle: "anurag-gupta-21319a33b",
+      href: "https://www.linkedin.com/in/anurag-gupta-21319a33b",
     },
     {
-      id: "x",
-      platform: "x",
-      label: "X / Twitter",
-      handle: "Configure in src/data/profile.ts",
-      href: null,
+      id: "instagram",
+      platform: "instagram",
+      label: "Instagram",
+      handle: "@anurag.engr",
+      href: "https://www.instagram.com/anurag.engr?fqnt=MTJhdnc1MTdoam1uMw==",
     },
     {
-      id: "orvylio",
-      platform: "website",
-      label: "Orvylio",
-      handle: "Configure in src/data/profile.ts",
+      id: "discord",
+      platform: "discord",
+      label: "Discord",
+      handle: "anuraggupta9278",
       href: null,
     },
   ],

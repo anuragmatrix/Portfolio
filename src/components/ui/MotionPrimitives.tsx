@@ -113,6 +113,7 @@ export function TiltCard({
 
 interface SectionHeadingProps {
   eyebrow: string;
+  chapter?: string;
   title: string;
   description?: string;
   align?: "left" | "center";
@@ -120,6 +121,7 @@ interface SectionHeadingProps {
 
 export function SectionHeading({
   eyebrow,
+  chapter,
   title,
   description,
   align = "left",
@@ -127,18 +129,19 @@ export function SectionHeading({
   return (
     <Reveal
       className={
-        align === "center" ? "mx-auto max-w-2xl text-center" : "max-w-2xl"
+        align === "center" ? "mx-auto max-w-2xl text-center" : "max-w-3xl"
       }
     >
       <div
-        className={`mb-3 inline-flex items-center gap-2 rounded-full border border-purple-500/25 bg-purple-500/10 px-3.5 py-1 font-mono text-xs tracking-wider text-purple-300 uppercase ${
+        className={`mb-4 inline-flex items-center gap-2 rounded-full border border-purple-500/25 bg-purple-500/10 px-3.5 py-1 font-mono text-xs tracking-wider text-purple-300 uppercase ${
           align === "center" ? "mx-auto" : ""
         }`}
       >
-        <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-purple-400 to-pink-400" />
-        {eyebrow}
+        <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-rose-400 via-purple-400 to-blue-400" />
+        {chapter && <span className="text-white/75">{chapter} {"//"}</span>}
+        <span>{eyebrow}</span>
       </div>
-      <h2 className="font-[family-name:var(--font-space-grotesk)] text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.65rem] lg:leading-[1.12]">
+      <h2 className="font-[family-name:var(--font-space-grotesk)] text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl lg:leading-[1.08]">
         {title}
       </h2>
       {description && (

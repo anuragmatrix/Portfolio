@@ -1,233 +1,411 @@
 "use client";
 
-import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import {
-  ArrowRight,
-  Download,
-  Sparkles,
-  Trophy,
-  Rocket,
-  Award,
-  Camera,
-} from "lucide-react";
-import type { ProfileData } from "@/types/portfolio";
-import { SocialIcon } from "@/components/ui/SocialIcon";
-import { TiltCard } from "@/components/ui/MotionPrimitives";
+import { ArrowRight, Download, ChevronDown, Sparkles } from "lucide-react";
+import type { HeroSequenceConfig, ProfileData } from "@/types/portfolio";
+import { ensureGsapScrollTrigger, prefersReducedMotion } from "@/lib/gsap";
+
+function buildFrameUrl(seq: HeroSequenceConfig, frameNumber: number): string {
+  const clamped = Math.min(seq.frameCount, Math.max(1, frameNumber));
+  const padded = String(clamped).padStart(seq.padLength, "0");
+  return `${seq.basePath}/${seq.prefix}${padded}.${seq.extension}`;
+}
 
 export function HeroSection({ profile }: { profile: ProfileData }) {
-  const activeLinks = profile.socialLinks.filter((l) => Boolean(l.href));
+  const sectionRef = useRef<HTMLElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const framesRef = useRef<(HTMLImageElement | null)[]>([]);
+  const currentIdxRef = useRef<number>(0);
 
-  return (
-    <section className="relative mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6 sm:pt-14 sm:pb-28 lg:px-8">
-      <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
-        {/* Left column: Typography & Identity */}
-        <div className="lg:col-span-7">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            className="inline-flex flex-wrap items-center gap-2 rounded-full border border-purple-500/30 bg-purple-500/10 px-3.5 py-1.5 text-xs font-medium text-purple-200"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-purple-400" />
-            <span>Founder of Orvylio</span>
-            <span className="text-purple-400/60">·</span>
-            <span className="text-[#a1a8c2]">B.Tech Engineering Student</span>
-          </motion.div>
+  const canvasWrapRef = useRef<HTMLDivElement>(null);
+  const headlineStageRef = useRef<HTMLDivElement>(null);
+  const storyStageRef = useRef<HTMLDivElement>(null);
+  const scrollHintRef = useRef<HTMLDivElement>(null);
 
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-6 font-[family-name:var(--font-space-grotesk)] text-5xl font-bold tracking-tight uppercase sm:text-6xl lg:text-7xl lg:leading-[1.02]"
-          >
-            <span className="text-gradient-brand block">
-              {profile.name}
-            </span>
-          </motion.h1>
+  const [reducedMotion, setReducedMotion] = useState(false);
 
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-5 flex flex-wrap gap-2"
-          >
-            {profile.identities.map((identity) => (
-              <span
-                key={identity}
-                className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1 font-mono text-xs text-[#c7cde4]"
-              >
-                {identity}
-              </span>
-            ))}
-          </motion.div>
+  const seq = profile.heroSequence;
+  const startFrame = Math.max(1, seq.startFrame ?? 1);
+  const totalPlayableFrames = Math.max(1, seq.frameCount - startFrame + 1);
+  const firstFrameSrc = buildFrameUrl(seq, startFrame);
+  const posterSrc = buildFrameUrl(seq, seq.posterFrame);
 
-          <motion.p
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-6 max-w-2xl text-base leading-relaxed text-[#a1a8c2] sm:text-lg"
-          >
-            {profile.heroIntro}
-          </motion.p>
+  const drawFrame = (idx: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) return;
 
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-8 flex flex-wrap items-center gap-4"
-          >
-            <Link
-              href="/#projects"
-              className="group inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-purple-600 via-blue-600 to-pink-600 bg-[length:200%_auto] px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-purple-500/25 transition-all duration-300 hover:bg-right hover:shadow-purple-500/40"
-            >
-              Explore Projects
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Link>
+    const clamped = Math.max(0, Math.min(totalPlayableFrames - 1, Math.round(idx)));
+    let img = framesRef.current[clamped];
 
-            {profile.resume.pdfUrl ? (
-              <a
-                href={profile.resume.pdfUrl}
-                download={profile.resume.fileName}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-md transition hover:border-purple-400/50 hover:bg-white/[0.08]"
-              >
-                <Download className="h-4 w-4 text-purple-300" />
-                Download Resume
-              </a>
-            ) : (
-              <Link
-                href="/#resume"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-md transition hover:border-purple-400/50 hover:bg-white/[0.08]"
-              >
-                <Download className="h-4 w-4 text-purple-300" />
-                View &amp; Download Resume
-              </Link>
-            )}
-          </motion.div>
+    if (!img || !img.complete || img.naturalWidth === 0) {
+      for (let offset = 1; offset < totalPlayableFrames; offset++) {
+        const next = framesRef.current[clamped + offset];
+        if (next && next.complete && next.naturalWidth > 0) {
+          img = next;
+          break;
+        }
+        const prev = framesRef.current[clamped - offset];
+        if (prev && prev.complete && prev.naturalWidth > 0) {
+          img = prev;
+          break;
+        }
+      }
+    }
 
-          {/* Social Links Row */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.55, delay: 0.4 }}
-            className="mt-8 flex flex-wrap items-center gap-3"
-          >
-            {activeLinks.length > 0 ? (
-              activeLinks.map((link) => (
-                <a
-                  key={link.id}
-                  href={link.href!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={link.label}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs font-medium text-[#a1a8c2] transition hover:border-purple-400/40 hover:bg-white/[0.07] hover:text-white"
-                >
-                  <SocialIcon platform={link.platform} className="h-4 w-4 text-purple-300" />
-                  <span>{link.label}</span>
-                </a>
-              ))
-            ) : (
-              <Link
-                href="/#contact"
-                className="inline-flex items-center gap-2 rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-3.5 py-2 font-mono text-xs text-[#8b93b3] transition hover:border-purple-400/40 hover:text-purple-200"
-              >
-                <span>Social &amp; email links configurable in</span>
-                <code className="text-purple-300">src/data/profile.ts</code>
-              </Link>
-            )}
-          </motion.div>
+    if (!img || !img.complete || img.naturalWidth === 0) return;
+
+    const cw = canvas.width;
+    const ch = canvas.height;
+    if (cw === 0 || ch === 0) return;
+
+    const imgRatio = img.naturalWidth / img.naturalHeight;
+    const canvasRatio = cw / ch;
+
+    let drawW = cw;
+    let drawH = ch;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    if (canvasRatio > imgRatio) {
+      drawW = cw;
+      drawH = cw / imgRatio;
+      offsetY = (ch - drawH) * 0.36;
+    } else {
+      drawH = ch;
+      drawW = ch * imgRatio;
+      offsetX = (cw - drawW) * 0.5;
+    }
+
+    ctx.fillStyle = "#050508";
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+  };
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+
+    let cancelled = false;
+    framesRef.current = new Array(totalPlayableFrames).fill(null);
+
+    const resizeCanvas = () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const isMobile = window.innerWidth < 768;
+      const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+      const rect = canvas.getBoundingClientRect();
+      const targetW = Math.max(1, Math.floor(rect.width * dpr));
+      const targetH = Math.max(1, Math.floor(rect.height * dpr));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+        drawFrame(currentIdxRef.current);
+      }
+    };
+
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas, { passive: true });
+
+    const loadFrame = (idx: number): Promise<void> =>
+      new Promise((resolve) => {
+        if (cancelled || framesRef.current[idx]) {
+          resolve();
+          return;
+        }
+        const img = new window.Image();
+        img.decoding = "async";
+        img.src = buildFrameUrl(seq, startFrame + idx);
+        img.onload = () => {
+          if (!cancelled) {
+            framesRef.current[idx] = img;
+            if (Math.abs(idx - currentIdxRef.current) <= 2 || idx === 0) {
+              drawFrame(currentIdxRef.current);
+            }
+          }
+          resolve();
+        };
+        img.onerror = () => resolve();
+      });
+
+    const preload = async () => {
+      await Promise.all([loadFrame(0), loadFrame(totalPlayableFrames - 1)]);
+
+      const stride: number[] = [];
+      for (let i = 0; i < totalPlayableFrames; i += 6) {
+        stride.push(i);
+      }
+      await Promise.all(stride.map((idx) => loadFrame(idx)));
+
+      const rest: number[] = [];
+      for (let i = 0; i < totalPlayableFrames; i++) {
+        if (!framesRef.current[i]) rest.push(i);
+      }
+      for (let i = 0; i < rest.length; i += 8) {
+        if (cancelled) break;
+        await Promise.all(rest.slice(i, i + 8).map((idx) => loadFrame(idx)));
+      }
+    };
+
+    preload();
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("resize", resizeCanvas);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seq, startFrame, totalPlayableFrames]);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const sectionEl = sectionRef.current;
+    if (!sectionEl) return;
+
+    const { gsap, ScrollTrigger } = ensureGsapScrollTrigger();
+    const state = { frame: 0 };
+
+    const ctx = gsap.context(() => {
+      const mm = gsap.matchMedia();
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionEl,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.45,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        tl.to(
+          state,
+          {
+            frame: totalPlayableFrames - 1,
+            ease: "none",
+            duration: 1,
+            onUpdate: () => {
+              const target = Math.round(state.frame);
+              if (target !== currentIdxRef.current) {
+                currentIdxRef.current = target;
+                drawFrame(target);
+              }
+            },
+          },
+          0
+        );
+
+        if (scrollHintRef.current) {
+          tl.to(scrollHintRef.current, { opacity: 0, y: 10, duration: 0.14 }, 0);
+        }
+
+        // Clean crossfade from headline stage to intro story beat
+        if (headlineStageRef.current) {
+          tl.to(
+            headlineStageRef.current,
+            { opacity: 0, y: -28, duration: 0.24, ease: "power2.in" },
+            0.22
+          );
+        }
+
+        if (storyStageRef.current) {
+          tl.fromTo(
+            storyStageRef.current,
+            { opacity: 0, y: 28 },
+            { opacity: 1, y: 0, duration: 0.26, ease: "power3.out" },
+            0.38
+          );
+        }
+
+        // Gentle scale-down transition into Section 01
+        if (canvasWrapRef.current) {
+          tl.to(
+            canvasWrapRef.current,
+            {
+              scale: 0.94,
+              borderRadius: "28px",
+              duration: 0.24,
+              ease: "power2.inOut",
+            },
+            0.76
+          );
+        }
+      });
+
+      ScrollTrigger.refresh();
+    }, sectionEl);
+
+    return () => ctx.revert();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reducedMotion, totalPlayableFrames]);
+
+  if (reducedMotion) {
+    return (
+      <section
+        id="hero"
+        className="relative flex min-h-[100dvh] items-end overflow-hidden bg-[#050508] pt-28 pb-16"
+      >
+        <div className="pointer-events-none absolute inset-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={posterSrc}
+            alt={profile.photo.alt}
+            className="h-full w-full object-cover opacity-55"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#050508] via-[#050508]/60 to-transparent" />
         </div>
 
-        {/* Right column: Futuristic Profile Frame + Floating Highlights */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96, y: 18 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.65, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          className="relative lg:col-span-5"
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+          <p className="font-mono text-xs tracking-widest text-purple-300 uppercase">
+            Founder of Orvylio · B.Tech Engineering Student
+          </p>
+          <h1 className="mt-3 font-[family-name:var(--font-space-grotesk)] text-5xl font-bold tracking-tight uppercase sm:text-7xl">
+            <span className="text-gradient-brand">{profile.name}</span>
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#d4daf0] sm:text-lg">
+            {profile.heroIntro}
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link
+              href="/#projects"
+              className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#050508]"
+            >
+              Explore Projects
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/#resume"
+              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.08] px-6 py-3 text-sm font-semibold text-white"
+            >
+              <Download className="h-4 w-4" />
+              Resume
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      id="hero"
+      ref={sectionRef}
+      className="relative h-[210vh] md:h-[240vh] w-full bg-[#050508]"
+      aria-label="Anurag Gupta — Interactive Hero"
+    >
+      <div className="sticky top-0 h-[100dvh] w-full overflow-hidden">
+        {/* Scroll-scrubbed canvas container */}
+        <div
+          ref={canvasWrapRef}
+          className="relative h-full w-full overflow-hidden bg-[#050508] will-change-transform"
         >
-          <TiltCard className="p-5 sm:p-6" maxTilt={5}>
-            <div className="relative aspect-[4/4.4] w-full overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#121426] via-[#090a12] to-[#160f24]">
-              {profile.photo.src ? (
-                <Image
-                  src={profile.photo.src}
-                  alt={profile.photo.alt}
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 420px"
-                  className="object-cover"
-                />
-              ) : (
-                <div className="flex h-full w-full flex-col items-center justify-between p-6 text-center">
-                  <div className="flex w-full items-center justify-between font-mono text-[11px] text-[#6c7491]">
-                    <span>FOUNDER PROFILE</span>
-                    <span className="inline-flex items-center gap-1.5 text-emerald-400">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      ACTIVE
-                    </span>
-                  </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={firstFrameSrc}
+            alt={profile.photo.alt}
+            fetchPriority="high"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          />
 
-                  <div className="relative my-auto flex flex-col items-center">
-                    <div className="relative flex h-32 w-32 items-center justify-center rounded-3xl bg-gradient-to-br from-purple-500 via-blue-500 to-pink-500 p-[1.5px] shadow-[0_0_50px_-10px_rgba(139,92,246,0.55)]">
-                      <div className="flex h-full w-full items-center justify-center rounded-[22px] bg-[#07080f]">
-                        <span className="font-[family-name:var(--font-space-grotesk)] text-4xl font-bold tracking-wider text-gradient-brand">
-                          {profile.initials}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="mt-5 font-[family-name:var(--font-space-grotesk)] text-lg font-semibold text-white">
-                      {profile.name}
-                    </p>
-                    <p className="mt-1 text-xs text-[#a1a8c2]">
-                      SVIET · IKGPTU · Founder of Orvylio
-                    </p>
-                  </div>
+          <canvas
+            ref={canvasRef}
+            aria-label={profile.photo.alt}
+            className="relative z-10 block h-full w-full"
+          />
 
-                  <div className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 bg-white/[0.03] px-3 py-2 text-[11px] text-[#8b93b3]">
-                    <Camera className="h-3.5 w-3.5 shrink-0 text-purple-300" />
-                    <span>
-                      Photo ready: drop image in{" "}
-                      <code className="font-mono text-purple-300">
-                        public/images/
-                      </code>
-                    </span>
-                  </div>
-                </div>
-              )}
+          {/* Clean editorial readability scrims (no boxy cards) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-[#050508] via-[#050508]/25 to-[#050508]/55"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 z-20 w-full bg-gradient-to-r from-[#050508]/80 via-[#050508]/25 to-transparent md:w-2/3"
+          />
+        </div>
+
+        {/* Initial Hero Stage (0% -> 35% scroll) */}
+        <div
+          ref={headlineStageRef}
+          className="pointer-events-none absolute inset-x-0 bottom-20 z-30 mx-auto max-w-6xl px-4 sm:bottom-24 sm:px-6 lg:px-8"
+        >
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/45 px-3.5 py-1.5 font-mono text-[11px] tracking-wider text-purple-200 uppercase backdrop-blur-md">
+            <Sparkles className="h-3.5 w-3.5 text-rose-400" />
+            <span>Founder of Orvylio · SVIET (IKGPTU)</span>
+          </div>
+
+          <h1 className="mt-4 font-[family-name:var(--font-space-grotesk)] text-[clamp(2.75rem,8vw,6.25rem)] leading-[0.95] font-bold tracking-tight uppercase">
+            <span className="block text-white drop-shadow-[0_10px_30px_rgba(0,0,0,0.85)]">
+              {profile.name.split(" ")[0]}
+            </span>
+            <span className="text-gradient-brand block drop-shadow-[0_10px_30px_rgba(0,0,0,0.85)]">
+              {profile.name.split(" ").slice(1).join(" ")}
+            </span>
+          </h1>
+
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#d4daf0] sm:text-base">
+            {profile.tagline}
+          </p>
+        </div>
+
+        {/* Mid-to-Late Hero Story Beat (40% -> 100% scroll) */}
+        <div
+          ref={storyStageRef}
+          className="pointer-events-none absolute inset-x-0 bottom-24 z-30 mx-auto max-w-6xl px-4 opacity-0 sm:bottom-28 sm:px-6 lg:px-8"
+        >
+          <div className="max-w-xl">
+            <div className="flex flex-wrap gap-2">
+              {profile.identities.slice(0, 3).map((identity) => (
+                <span
+                  key={identity}
+                  className="rounded-full border border-white/15 bg-black/55 px-3 py-1 font-mono text-[11px] text-[#e5e9ff] backdrop-blur-md"
+                >
+                  {identity}
+                </span>
+              ))}
             </div>
+            <p className="mt-4 text-base leading-relaxed text-white/95 drop-shadow-[0_4px_18px_rgba(0,0,0,0.9)] sm:text-xl">
+              {profile.heroIntro}
+            </p>
+          </div>
+        </div>
 
-            {/* Verified Snapshot Highlights (Real Data Only) */}
-            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                <div className="flex items-center gap-2 text-xs font-medium text-purple-300">
-                  <Rocket className="h-3.5 w-3.5" />
-                  <span>Venture</span>
-                </div>
-                <p className="mt-1 text-xs font-semibold text-white">
-                  Orvylio Founder
-                </p>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                <div className="flex items-center gap-2 text-xs font-medium text-blue-300">
-                  <Trophy className="h-3.5 w-3.5" />
-                  <span>Eureka 1.0</span>
-                </div>
-                <p className="mt-1 text-xs font-semibold text-white">
-                  1st Place · ₹2,500
-                </p>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                <div className="flex items-center gap-2 text-xs font-medium text-pink-300">
-                  <Award className="h-3.5 w-3.5" />
-                  <span>SIH 2026</span>
-                </div>
-                <p className="mt-1 text-xs font-semibold text-white">
-                  Top 50 · Round 1
-                </p>
-              </div>
-            </div>
-          </TiltCard>
-        </motion.div>
+        {/* Always-accessible clean bottom dock */}
+        <div className="absolute inset-x-0 bottom-6 z-40 mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 sm:bottom-8 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/#projects"
+              className="group inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#050508] shadow-lg transition hover:bg-purple-100 sm:text-sm"
+            >
+              Explore Projects
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+            <Link
+              href={profile.resume.pdfUrl ?? "/#resume"}
+              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/50 px-5 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition hover:border-purple-400/50 hover:bg-white/10 sm:text-sm"
+            >
+              <Download className="h-4 w-4 text-purple-300" />
+              {profile.resume.pdfUrl ? "Download Resume" : "Resume"}
+            </Link>
+          </div>
+
+          <div
+            ref={scrollHintRef}
+            className="hidden items-center gap-2 rounded-full border border-white/15 bg-black/50 px-3.5 py-1.5 font-mono text-[11px] tracking-widest text-white/90 uppercase backdrop-blur-md sm:inline-flex"
+          >
+            <span>Scroll</span>
+            <ChevronDown className="h-3.5 w-3.5 animate-bounce text-purple-300" />
+          </div>
+        </div>
       </div>
     </section>
   );

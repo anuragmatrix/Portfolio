@@ -56,7 +56,7 @@ export default async function ProjectDetailPage({
     allProjects[(currentIndex + 1) % allProjects.length] ?? null;
 
   return (
-    <article className="mx-auto max-w-5xl px-4 pt-6 pb-24 sm:px-6 lg:px-8">
+    <article className="mx-auto max-w-5xl px-4 pt-28 pb-24 sm:px-6 sm:pt-32 lg:px-8">
       <Link
         href="/#projects"
         className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2 text-xs font-medium text-[#c7cde4] transition hover:border-purple-400/40 hover:text-white"

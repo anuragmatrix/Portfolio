@@ -1,4 +1,5 @@
 import { getPortfolioContent } from "@/lib/content-service";
+import { ScrollProgressRail } from "@/components/ui/ScrollProgressRail";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { AboutSection } from "@/components/sections/AboutSection";
 import { EducationSection } from "@/components/sections/EducationSection";
@@ -23,6 +24,7 @@ export default function HomePage() {
 
   return (
     <>
+      <ScrollProgressRail />
       <HeroSection profile={content.profile} />
       <SectionDivider />
       <AboutSection profile={content.profile} />
