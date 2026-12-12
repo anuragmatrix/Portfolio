@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface RevealProps {
   children: ReactNode;
@@ -111,6 +111,93 @@ export function TiltCard({
   );
 }
 
+interface CursorFollowTextProps {
+  children: ReactNode;
+  className?: string;
+  rangeX?: number;
+  rangeY?: number;
+  maxTiltX?: number;
+  maxTiltY?: number;
+  depthZ?: number;
+}
+
+export function CursorFollowText({
+  children,
+  className = "",
+  rangeX = 14,
+  rangeY = 8,
+  maxTiltX = 9,
+  maxTiltY = 13,
+  depthZ = 22,
+}: CursorFollowTextProps) {
+  const elRef = useRef<HTMLDivElement>(null);
+  const prefersReduced = useReducedMotion();
+
+  useEffect(() => {
+    if (prefersReduced) return;
+
+    let targetNx = 0;
+    let targetNy = 0;
+    let currNx = 0;
+    let currNy = 0;
+    let rafId = 0;
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      const vw = Math.max(1, window.innerWidth);
+      const vh = Math.max(1, window.innerHeight);
+      targetNx = (e.clientX / vw - 0.5) * 2;
+      targetNy = (e.clientY / vh - 0.5) * 2;
+    };
+
+    const onLeave = () => {
+      targetNx = 0;
+      targetNy = 0;
+    };
+
+    const tick = () => {
+      currNx += (targetNx - currNx) * 0.11;
+      currNy += (targetNy - currNy) * 0.11;
+
+      if (elRef.current) {
+        const tx = currNx * rangeX;
+        const ty = currNy * rangeY;
+        const rotY = currNx * maxTiltY;
+        const rotX = -currNy * maxTiltX;
+        const sx = -currNx * 5;
+        const sy = -currNy * 4;
+
+        elRef.current.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, ${depthZ}px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+        elRef.current.style.filter = `drop-shadow(${sx.toFixed(2)}px ${sy.toFixed(2)}px 0px rgba(139, 92, 246, 0.45)) drop-shadow(${(sx * 1.9).toFixed(2)}px ${(sy * 1.9).toFixed(2)}px 16px rgba(59, 130, 246, 0.25))`;
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+    document.addEventListener("mouseleave", onLeave);
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      document.removeEventListener("mouseleave", onLeave);
+      cancelAnimationFrame(rafId);
+    };
+  }, [prefersReduced, rangeX, rangeY, maxTiltX, maxTiltY, depthZ]);
+
+  return (
+    <div style={{ perspective: "720px", transformStyle: "preserve-3d" }}>
+      <div
+        ref={elRef}
+        style={{ transformStyle: "preserve-3d" }}
+        className={`origin-center will-change-transform ${className}`}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 interface SectionHeadingProps {
   eyebrow: string;
   chapter?: string;
@@ -141,9 +228,11 @@ export function SectionHeading({
         {chapter && <span className="text-white/75">{chapter} {"//"}</span>}
         <span>{eyebrow}</span>
       </div>
-      <h2 className="font-[family-name:var(--font-space-grotesk)] text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl lg:leading-[1.08]">
-        {title}
-      </h2>
+      <CursorFollowText rangeX={12} rangeY={6}>
+        <h2 className="font-[family-name:var(--font-space-grotesk)] text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl lg:leading-[1.08]">
+          {title}
+        </h2>
+      </CursorFollowText>
       {description && (
         <p className="mt-4 text-base leading-relaxed text-[#a1a8c2] sm:text-lg">
           {description}

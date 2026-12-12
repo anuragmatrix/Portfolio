@@ -1,5 +1,7 @@
 import { getPortfolioContent } from "@/lib/content-service";
 import { ScrollProgressRail } from "@/components/ui/ScrollProgressRail";
+import { RibbonRevealOverlay } from "@/components/ui/RibbonRevealOverlay";
+import { PortfolioRobotGuide } from "@/components/ui/PortfolioRobotGuide";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { AboutSection } from "@/components/sections/AboutSection";
 import { EducationSection } from "@/components/sections/EducationSection";
@@ -24,7 +26,9 @@ export default function HomePage() {
 
   return (
     <>
+      <RibbonRevealOverlay profile={content.profile} />
       <ScrollProgressRail />
+      <PortfolioRobotGuide />
       <HeroSection profile={content.profile} />
       <SectionDivider />
       <AboutSection profile={content.profile} />

@@ -12,6 +12,7 @@ import {
   Check,
 } from "lucide-react";
 import type { ProfileData } from "@/types/portfolio";
+import { CursorFollowText } from "@/components/ui/MotionPrimitives";
 import { SocialIcon } from "@/components/ui/SocialIcon";
 import { ensureGsapScrollTrigger } from "@/lib/gsap";
 
@@ -173,9 +174,11 @@ export function ContactSection({ profile }: { profile: ProfileData }) {
             <span>08 // Future Vision</span>
           </div>
 
-          <h2 className="mt-5 font-[family-name:var(--font-space-grotesk)] text-2xl font-bold tracking-tight text-white sm:text-4xl lg:leading-[1.12]">
-            {profile.about.visionStatement}
-          </h2>
+          <CursorFollowText rangeX={10} rangeY={5}>
+            <h2 className="mt-5 font-[family-name:var(--font-space-grotesk)] text-2xl font-bold tracking-tight text-white sm:text-4xl lg:leading-[1.12]">
+              {profile.about.visionStatement}
+            </h2>
+          </CursorFollowText>
 
           <p className="mt-4 max-w-3xl text-sm leading-relaxed text-[#b7bed6] sm:text-base">
             {profile.about.closingStatement}

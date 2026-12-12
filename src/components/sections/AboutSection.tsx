@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Compass, Code2, Cpu, Lightbulb, Users, MapPin } from "lucide-react";
 import type { ProfileData } from "@/types/portfolio";
-import { TiltCard } from "@/components/ui/MotionPrimitives";
+import { CursorFollowText, TiltCard } from "@/components/ui/MotionPrimitives";
 import { ensureGsapScrollTrigger } from "@/lib/gsap";
 
 const interestIcons = [Code2, Cpu, Lightbulb, Users];
@@ -102,12 +102,14 @@ export function AboutSection({ profile }: { profile: ProfileData }) {
           <span>Introduction</span>
         </div>
 
-        <h2
-          ref={headlineRef}
-          className="font-[family-name:var(--font-space-grotesk)] text-3xl font-bold tracking-tight text-white sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]"
-        >
-          {profile.about.headline}
-        </h2>
+        <CursorFollowText rangeX={12} rangeY={6}>
+          <h2
+            ref={headlineRef}
+            className="font-[family-name:var(--font-space-grotesk)] text-3xl font-bold tracking-tight text-white sm:text-5xl lg:text-[3.25rem] lg:leading-[1.08]"
+          >
+            {profile.about.headline}
+          </h2>
+        </CursorFollowText>
       </div>
 
       <div className="mt-12 grid items-start gap-8 lg:grid-cols-12 lg:gap-10">

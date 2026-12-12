@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Download, ChevronDown, Sparkles } from "lucide-react";
 import type { HeroSequenceConfig, ProfileData } from "@/types/portfolio";
+import { CursorFollowText } from "@/components/ui/MotionPrimitives";
 import { ensureGsapScrollTrigger, prefersReducedMotion } from "@/lib/gsap";
 
 function buildFrameUrl(seq: HeroSequenceConfig, frameNumber: number): string {
@@ -343,14 +344,22 @@ export function HeroSection({ profile }: { profile: ProfileData }) {
             <span>Founder of Orvylio · SVIET (IKGPTU)</span>
           </div>
 
-          <h1 className="mt-4 font-[family-name:var(--font-space-grotesk)] text-[clamp(2.75rem,8vw,6.25rem)] leading-[0.95] font-bold tracking-tight uppercase">
-            <span className="block text-white drop-shadow-[0_10px_30px_rgba(0,0,0,0.85)]">
-              {profile.name.split(" ")[0]}
-            </span>
-            <span className="text-gradient-brand block drop-shadow-[0_10px_30px_rgba(0,0,0,0.85)]">
-              {profile.name.split(" ").slice(1).join(" ")}
-            </span>
-          </h1>
+          <CursorFollowText
+            rangeX={22}
+            rangeY={12}
+            maxTiltX={12}
+            maxTiltY={16}
+            depthZ={36}
+          >
+            <h1 className="mt-4 font-[family-name:var(--font-space-grotesk)] text-[clamp(2.75rem,8vw,6.25rem)] leading-[0.95] font-bold tracking-tight uppercase">
+              <span className="block text-white drop-shadow-[0_10px_30px_rgba(0,0,0,0.85)]">
+                {profile.name.split(" ")[0]}
+              </span>
+              <span className="text-gradient-brand block drop-shadow-[0_10px_30px_rgba(0,0,0,0.85)]">
+                {profile.name.split(" ").slice(1).join(" ")}
+              </span>
+            </h1>
+          </CursorFollowText>
 
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#d4daf0] sm:text-base">
             {profile.tagline}
